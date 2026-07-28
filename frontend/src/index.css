@@ -149,6 +149,13 @@ body {
   to { transform: rotate(360deg); }
 }
 
+@keyframes subtitle-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes subtitle-slideUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes subtitle-slideDown { from { opacity: 0; transform: translateY(-18px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes subtitle-zoom { from { opacity: 0; transform: scale(.82); } to { opacity: 1; transform: scale(1); } }
+@keyframes subtitle-pop { 0% { opacity: 0; transform: scale(.7); } 75% { transform: scale(1.08); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes subtitle-bounce { 0% { opacity: 0; transform: translateY(20px); } 60% { transform: translateY(-6px); } 100% { opacity: 1; transform: translateY(0); } }
+
 .animate-fade-in {
   animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }

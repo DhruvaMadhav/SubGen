@@ -68,16 +68,17 @@ export default function VideoPlayer({
   };
 
   // Style objects for overlay
+  const [vertical, horizontal] = (styleConfig.position || "bottom-center").split("-");
   const overlayWrapperStyle = {
     position: "absolute",
-    bottom: `${styleConfig.bottomOffset || 20}px`,
+    ...(vertical === "top" ? { top: `${styleConfig.safeMargin || 15}px` } : vertical === "center" ? { top: "50%", transform: `translateY(calc(-50% + ${styleConfig.verticalOffset || 0}px))` } : { bottom: `${(styleConfig.bottomOffset || 20) - (styleConfig.verticalOffset || 0)}px` }),
     left: `${styleConfig.safeMargin || 15}px`,
     right: `${styleConfig.safeMargin || 15}px`,
     display: "flex",
     justifyContent: 
-      styleConfig.alignment === "left" 
+      horizontal === "left" 
         ? "flex-start" 
-        : styleConfig.alignment === "right" 
+        : horizontal === "right" 
           ? "flex-end" 
           : "center",
     pointerEvents: "none",
@@ -90,21 +91,32 @@ export default function VideoPlayer({
     fontFamily: styleConfig.fontFamily || "Arial",
     fontSize: `${styleConfig.fontSize || 20}px`,
     fontWeight: styleConfig.fontWeight || "normal",
+    fontStyle: styleConfig.italic ? "italic" : "normal",
+    textDecoration: styleConfig.underline ? "underline" : "none",
+    textTransform: styleConfig.uppercase ? "uppercase" : "none",
+    letterSpacing: `${styleConfig.letterSpacing || 0}px`,
+    wordSpacing: `${styleConfig.wordSpacing || 0}px`,
     color: styleConfig.textColor || "#FFFFFF",
     lineHeight: styleConfig.lineSpacing || 1.3,
-    backgroundColor: styleConfig.backgroundBox 
+    backgroundColor: (styleConfig.backgroundStyle && styleConfig.backgroundStyle !== "none") || styleConfig.backgroundBox
       ? `rgba(${hexToRgb(styleConfig.backColor)}, ${styleConfig.backgroundOpacity || 0.5})`
       : "transparent",
-    padding: styleConfig.backgroundBox ? "6px 12px" : "0px",
-    borderRadius: styleConfig.backgroundBox ? `${styleConfig.borderRadius || 4}px` : "0px",
-    textShadow: !styleConfig.backgroundBox
-      ? generateTextShadow(styleConfig.outlineColor || "#000000", styleConfig.outlineThickness || 2, styleConfig.shadow || 0)
-      : "none",
-    maxWidth: "85%",
+    padding: ((styleConfig.backgroundStyle && styleConfig.backgroundStyle !== "none") || styleConfig.backgroundBox) ? `${styleConfig.paddingY ?? 6}px ${styleConfig.paddingX ?? 12}px` : "0px",
+    borderRadius: styleConfig.backgroundStyle === "capsule" ? "999px" : `${styleConfig.borderRadius || 4}px`,
+    backdropFilter: styleConfig.backgroundStyle === "glass" ? "blur(10px)" : "none",
+    textShadow: styleConfig.outlineEnabled !== false
+      ? generateTextShadow(styleConfig.outlineColor || "#000000", styleConfig.outlineThickness || 2, styleConfig.shadowEnabled ? Math.max(Math.abs(styleConfig.shadowOffsetX || 0), Math.abs(styleConfig.shadowOffsetY || 0)) : (styleConfig.shadow || 0))
+      : (styleConfig.shadowEnabled ? `${styleConfig.shadowOffsetX || 0}px ${styleConfig.shadowOffsetY || 0}px ${styleConfig.shadowBlur || 0}px ${styleConfig.shadowColor || "#000000"}` : "none"),
+    maxWidth: `min(${styleConfig.maxWidth || 85}%, ${styleConfig.maxCharsPerLine || 36}ch)`,
     wordWrap: "break-word",
     whiteSpace: "pre-wrap",
-    transition: "all 0.1s ease"
+    opacity: styleConfig.textOpacity ?? 1,
+    transition: "all 0.1s ease",
+    animation: styleConfig.entranceAnimation && styleConfig.entranceAnimation !== "none" ? `subtitle-${styleConfig.entranceAnimation} ${styleConfig.animationDuration || .25}s ease-out both` : "none",
+    ...(styleConfig.colorMode === "gradient" ? { backgroundImage: `linear-gradient(${styleConfig.gradientDirection || "90deg"}, ${styleConfig.textColor}, ${styleConfig.gradientColor || "#A78BFA"})`, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" } : {})
   };
+
+  const wordIsActive = (word) => currentTime >= word.start && currentTime <= word.end;
 
   return (
     <div style={{ position: "relative", width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", background: "#000", borderRadius: "var(--radius-md)", overflow: "hidden" }}>
@@ -150,7 +162,22 @@ export default function VideoPlayer({
       {activeSubtitle && (
         <div style={overlayWrapperStyle}>
           <span style={subtitleElementStyle}>
-            {activeSubtitle.text}
+            {activeSubtitle.words?.length ? activeSubtitle.words.map((word, index) => (
+              <span
+                key={`${word.start}-${index}`}
+                style={{
+                  color: wordIsActive(word) && styleConfig.highlightEnabled !== false ? (styleConfig.highlightColor || "#FFD54A") : "inherit",
+                  background: wordIsActive(word) && styleConfig.highlightEnabled !== false && styleConfig.highlightAnimation === "underline" ? `linear-gradient(transparent 72%, ${styleConfig.highlightColor || "#FFD54A"} 0)` : "transparent",
+                  transform: wordIsActive(word) && styleConfig.highlightEnabled !== false ? `scale(${styleConfig.highlightScale || 1})` : "scale(1)",
+                  display: "inline-block",
+                  fontWeight: wordIsActive(word) && styleConfig.highlightBold ? 800 : "inherit",
+                  textShadow: wordIsActive(word) && styleConfig.highlightAnimation === "glow" ? `0 0 10px ${styleConfig.highlightColor || "#FFD54A"}` : "inherit",
+                  transition: "color 80ms linear, transform 100ms ease"
+                }}
+              >
+                {word.text}
+              </span>
+            )) : activeSubtitle.text}
           </span>
         </div>
       )}

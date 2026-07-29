@@ -7,11 +7,11 @@ export default function ProcessingScreen({ file, duration, uploadProgress, onCan
 
   const steps = [
     "Uploading file...",
-    "Extracting Audio...",
-    "Analyzing Speech...",
-    "Generating Subtitles...",
-    "Optimizing Timing...",
-    "Finalizing..."
+    "Listening to your audio...",
+    "Creating subtitles...",
+    "Fine-tuning the timing...",
+    "Adding finishing touches...",
+    "Almost done..."
   ];
 
   // Helper to format file size

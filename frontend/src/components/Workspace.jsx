@@ -1,12 +1,12 @@
-import React, { useState } from "react";
-import { Edit3, Sliders, BarChart2, Download, ArrowLeft } from "lucide-react";
+import React, { useMemo, useRef, useState } from "react";
+import { Edit3, Sliders, BarChart2, Download, ArrowLeft, RotateCcw, RotateCw } from "lucide-react";
 import VideoPlayer from "./VideoPlayer";
 import Editor from "./Editor";
 import Customizer from "./Customizer";
 import Exporter from "./Exporter";
 import AnalyticsPanel from "./AnalyticsPanel";
 
-const DEFAULT_STYLE = {
+export const DEFAULT_STYLE = {
   fontFamily: "Inter",
   fontSize: 24,
   fontWeight: "700",
@@ -68,19 +68,53 @@ export default function Workspace({
   const [currentTime, setCurrentTime] = useState(0);
   const [styleConfig, setStyleConfig] = useState(DEFAULT_STYLE);
   const [activeTab, setActiveTab] = useState("editor");
+  const [editingSubtitleId, setEditingSubtitleId] = useState(null);
+  const [styleHistory, setStyleHistory] = useState({ past: [], future: [] });
+  const styleClipboard = useRef(null);
 
   const isVideo = fileMeta.isVideo;
 
   const tabs = [
-    { id: "editor", name: "Editor", icon: <Edit3 size={14} /> },
-    { id: "customize", name: "Customize", icon: <Sliders size={14} /> },
-    { id: "analytics", name: "Insights", icon: <BarChart2 size={14} /> },
-    { id: "export", name: "Export", icon: <Download size={14} /> }
+    { id: "editor", name: "Subtitles", icon: <Edit3 size={14} /> },
+    { id: "customize", name: "Subtitle Style", icon: <Sliders size={14} /> },
+    { id: "analytics", name: "Transcript", icon: <BarChart2 size={14} /> },
+    { id: "export", name: "Download", icon: <Download size={14} /> }
   ];
 
   const handleSeek = (time) => {
     setCurrentTime(time);
   };
+  const editingSubtitle = useMemo(() => subtitles.find(sub => sub.id === editingSubtitleId) || null, [subtitles, editingSubtitleId]);
+  const snapshot = () => ({ global: styleConfig, overrides: subtitles.map(sub => ({ id: sub.id, styleOverrides: sub.styleOverrides || {} })) });
+  const remember = () => setStyleHistory(history => ({ past: [...history.past.slice(-39), snapshot()], future: [] }));
+  const restore = state => {
+    setStyleConfig(state.global);
+    setSubtitles(items => items.map(item => ({ ...item, styleOverrides: state.overrides.find(entry => entry.id === item.id)?.styleOverrides || {} })));
+  };
+  const updateStyle = updater => {
+    remember();
+    if (!editingSubtitle) return setStyleConfig(current => typeof updater === "function" ? updater(current) : updater);
+    setSubtitles(items => items.map(item => {
+      if (item.id !== editingSubtitle.id) return item;
+      const effective = { ...styleConfig, ...(item.styleOverrides || {}) };
+      const next = typeof updater === "function" ? updater(effective) : updater;
+      const overrides = Object.fromEntries(Object.entries(next).filter(([key, value]) => value !== styleConfig[key]));
+      return { ...item, styleOverrides: overrides };
+    }));
+  };
+  const resetProperty = key => {
+    remember();
+    if (!editingSubtitle) setStyleConfig(current => ({ ...current, [key]: DEFAULT_STYLE[key] }));
+    else setSubtitles(items => items.map(item => item.id === editingSubtitle.id ? { ...item, styleOverrides: Object.fromEntries(Object.entries(item.styleOverrides || {}).filter(([name]) => name !== key)) } : item));
+  };
+  const clearOverrides = () => {
+    if (!editingSubtitle) return;
+    remember(); setSubtitles(items => items.map(item => item.id === editingSubtitle.id ? { ...item, styleOverrides: {} } : item));
+  };
+  const undo = () => setStyleHistory(history => { const previous = history.past.at(-1); if (!previous) return history; const current = snapshot(); restore(previous); return { past: history.past.slice(0, -1), future: [current, ...history.future] }; });
+  const redo = () => setStyleHistory(history => { const next = history.future[0]; if (!next) return history; const current = snapshot(); restore(next); return { past: [...history.past, current], future: history.future.slice(1) }; });
+  const copyStyle = sub => { styleClipboard.current = { ...(sub.styleOverrides || {}) }; };
+  const pasteStyle = sub => { if (!styleClipboard.current) return; remember(); setSubtitles(items => items.map(item => item.id === sub.id ? { ...item, styleOverrides: { ...styleClipboard.current } } : item)); };
 
   return (
     <div className="workspace-container animate-fade-in" style={{ height: "100vh", display: "grid" }}>
@@ -91,7 +125,7 @@ export default function Workspace({
         {/* Workspace Toolbar Header */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
           <button onClick={onBack} className="btn btn-secondary" style={{ padding: "6px 12px", fontSize: "0.8125rem" }}>
-            <ArrowLeft size={14} /> Upload New File
+            <ArrowLeft size={14} /> Upload Another File
           </button>
           <div style={{ fontSize: "0.8125rem", color: "var(--text-muted)", display: "flex", alignItems: "center", gap: "6px" }}>
             <span style={{ display: "inline-block", width: "8px", height: "8px", borderRadius: "50%", backgroundColor: "#34D399" }} />
@@ -145,23 +179,31 @@ export default function Workspace({
               </button>
             );
           })}
+          <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 2 }}><button disabled={!styleHistory.past.length} onClick={undo} title="Undo style change" className="btn btn-secondary" style={{ padding: 6, opacity: styleHistory.past.length ? 1 : .35 }}><RotateCcw size={14} /></button><button disabled={!styleHistory.future.length} onClick={redo} title="Redo style change" className="btn btn-secondary" style={{ padding: 6, opacity: styleHistory.future.length ? 1 : .35 }}><RotateCw size={14} /></button></div>
         </div>
 
         {/* Tab Contents Frame */}
-        <div style={{ flex: 1, overflow: "hidden", position: "relative" }}>
+        <div style={{ flex: "1 1 0", minHeight: 0, overflow: "hidden", position: "relative" }}>
           {activeTab === "editor" && (
             <Editor 
               subtitles={subtitles}
               setSubtitles={setSubtitles}
               currentTime={currentTime}
               onSeek={handleSeek}
+              onCustomize={sub => { setEditingSubtitleId(sub.id); setActiveTab("customize"); }}
+              onCopyStyle={copyStyle}
+              onPasteStyle={pasteStyle}
             />
           )}
 
           {activeTab === "customize" && (
             <Customizer 
-              styleConfig={styleConfig}
-              setStyleConfig={setStyleConfig}
+              styleConfig={editingSubtitle ? { ...styleConfig, ...(editingSubtitle.styleOverrides || {}) } : styleConfig}
+              setStyleConfig={updateStyle}
+              editingSubtitle={editingSubtitle}
+              resetProperty={resetProperty}
+              clearOverrides={clearOverrides}
+              resetGlobal={() => { remember(); setStyleConfig(DEFAULT_STYLE); }}
             />
           )}
 

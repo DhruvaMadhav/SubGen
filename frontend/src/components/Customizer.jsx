@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { ChevronDown, ChevronRight, Type, Palette, Sparkles, ScanLine, Layers, Move, AlignJustify } from "lucide-react";
 
 const fonts = ["Inter", "Poppins", "Montserrat", "Roboto", "Bebas Neue", "Anton", "Oswald", "Open Sans", "Playfair Display"];
@@ -8,11 +8,17 @@ const palette = ["#FFFFFF", "#FFD54A", "#6C63FF", "#22D3EE", "#34D399", "#FB7185
 const ui = { label: { fontSize: ".78rem", color: "var(--text-muted)" }, input: { background: "#1C1C24", border: "1px solid var(--border-color)", borderRadius: 6, color: "#fff", padding: "6px 8px", fontSize: ".78rem" } };
 
 function Section({ title, icon, open, onToggle, children }) {
-  return <section style={{ border: "1px solid var(--border-color)", borderRadius: 10, overflow: "hidden", background: "rgba(255,255,255,.015)" }}>
-    <button onClick={onToggle} style={{ width: "100%", display: "flex", alignItems: "center", gap: 9, padding: "13px 14px", border: 0, background: "transparent", color: "#fff", cursor: "pointer", textAlign: "left", fontWeight: 600 }}>
+  const scrollTop = useRef(0);
+  return <section style={{ border: "1px solid var(--border-color)", borderRadius: 10, overflow: "hidden", background: "rgba(255,255,255,.015)", display: "flex", flexDirection: "column", flex: open ? "1 1 0" : "0 0 auto", minHeight: 0 }}>
+    <button onClick={onToggle} style={{ width: "100%", flexShrink: 0, display: "flex", alignItems: "center", gap: 9, padding: "13px 14px", border: 0, background: "transparent", color: "#fff", cursor: "pointer", textAlign: "left", fontWeight: 600 }}>
       {open ? <ChevronDown size={15} /> : <ChevronRight size={15} />} {icon} {title}
     </button>
-    {open && <div style={{ borderTop: "1px solid var(--border-color)", padding: 14, display: "flex", flexDirection: "column", gap: 14 }}>{children}</div>}
+    {open && <div
+      className="scroller"
+      ref={node => { if (node && Math.abs(node.scrollTop - scrollTop.current) > 1) node.scrollTop = scrollTop.current; }}
+      onScroll={event => { scrollTop.current = event.currentTarget.scrollTop; }}
+      style={{ flex: "1 1 0", minHeight: 0, borderTop: "1px solid var(--border-color)", padding: 14, display: "flex", flexDirection: "column", gap: 14, overflowY: "auto", overscrollBehavior: "contain", scrollBehavior: "smooth" }}
+    >{children}</div>}
   </section>;
 }
 function Row({ label, children }) { return <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}><label style={ui.label}>{label}</label>{children}</div>; }
@@ -20,15 +26,15 @@ function Range({ label, value, min, max, step = 1, suffix = "", onChange }) { re
 function Toggle({ label, checked, onChange }) { return <Row label={label}><input type="checkbox" checked={!!checked} onChange={e => onChange(e.target.checked)} style={{ accentColor: "var(--primary)", width: 16, height: 16 }} /></Row>; }
 function Color({ label, value, onChange }) { return <div style={{ display: "grid", gap: 7 }}><Row label={label}><input type="color" value={value} onChange={e => onChange(e.target.value)} /></Row><input aria-label={`${label} hexadecimal color`} value={value} onChange={e => /^#[0-9a-fA-F]{0,6}$/.test(e.target.value) && onChange(e.target.value)} style={{ ...ui.input, width: "100%", fontFamily: "monospace" }} /><div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{palette.map(color => <button key={color} aria-label={`Use ${color}`} onClick={() => onChange(color)} style={{ width: 19, height: 19, padding: 0, borderRadius: "50%", background: color, border: value === color ? "2px solid var(--primary)" : "1px solid rgba(255,255,255,.25)", cursor: "pointer" }} />)}</div></div>; }
 
-export default function Customizer({ styleConfig, setStyleConfig }) {
+export default function Customizer({ styleConfig, setStyleConfig, editingSubtitle, resetProperty, clearOverrides, resetGlobal }) {
   const [open, setOpen] = useState("Text");
   const set = (key, value) => setStyleConfig(previous => ({ ...previous, [key]: value }));
   const toggle = name => setOpen(open === name ? "" : name);
   const select = (value, onChange, options) => <select value={value} onChange={e => onChange(e.target.value)} style={{ ...ui.input, minWidth: 145 }}>{options.map(([v, label]) => <option key={v} value={v}>{label}</option>)}</select>;
 
-  return <div style={{ height: "100%", display: "flex", flexDirection: "column" }}>
-    <div style={{ padding: "16px 20px", borderBottom: "1px solid var(--border-color)" }}><h3 style={{ fontSize: "1rem", color: "#fff" }}>Visual Subtitle Editor</h3><p style={{ fontSize: ".75rem", color: "var(--text-dim)" }}>Every control updates the preview immediately.</p></div>
-    <div className="scroller" style={{ flex: 1, overflowY: "auto", padding: 14, display: "grid", gap: 10 }}>
+  return <div style={{ height: "100%", minHeight: 0, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+    <div style={{ padding: "16px 20px", borderBottom: "1px solid var(--border-color)" }}><h3 style={{ fontSize: "1rem", color: "#fff" }}>Subtitle Style</h3><div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 7 }}><p style={{ fontSize: ".75rem", color: editingSubtitle ? "#C4B5FD" : "var(--text-dim)" }}>{editingSubtitle ? `📝 Styling Subtitle #${editingSubtitle.id}` : "🌍 Styling all subtitles"}</p>{editingSubtitle ? <button className="btn btn-secondary" onClick={clearOverrides} style={{ padding: "4px 7px", fontSize: ".68rem" }}>Use default style</button> : <button className="btn btn-secondary" onClick={resetGlobal} style={{ padding: "4px 7px", fontSize: ".68rem" }}>Reset style</button>}</div></div>
+    <div style={{ flex: "1 1 0", minHeight: 0, overflow: "hidden", padding: "14px 14px 28px", display: "flex", flexDirection: "column", gap: 10 }}>
       <Section title="Text" icon={<Type size={16} color="var(--primary)" />} open={open === "Text"} onToggle={() => toggle("Text")}>
         <Row label="Font family">{select(styleConfig.fontFamily, v => set("fontFamily", v), fonts.map(x => [x, x]))}</Row>
         <Range label="Font size" value={styleConfig.fontSize} min={12} max={120} suffix=" px" onChange={v => set("fontSize", v)} />

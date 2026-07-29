@@ -15,9 +15,9 @@ export default function AnalyticsPanel({ analytics, onSeek }) {
     <div style={{ height: "100%", display: "flex", flexDirection: "column" }}>
       {/* Header */}
       <div style={{ padding: "16px 20px", borderBottom: "1px solid var(--border-color)", backgroundColor: "rgba(255,255,255,0.01)" }}>
-        <h3 style={{ fontWeight: 600, fontSize: "1rem", color: "#FFFFFF" }}>Analytics & AI Insights</h3>
+        <h3 style={{ fontWeight: 600, fontSize: "1rem", color: "#FFFFFF" }}>Transcript Overview</h3>
         <p style={{ fontSize: "0.75rem", color: "var(--text-dim)" }}>
-          Automatically computed statistics and generated milestones of the transcribed audio.
+          A quick look at your transcript and key moments.
         </p>
       </div>
 

@@ -95,7 +95,7 @@ export default function App() {
       if (axios.isCancel(error)) {
         console.log("Upload cancelled by user.");
       } else {
-        alert(error.response?.data?.detail || "Transcription failed. Make sure the backend server is running and FFmpeg is configured.");
+        alert(error.response?.data?.detail || "We couldn't create subtitles for that file. Please try again.");
         setView("LANDING");
       }
     }

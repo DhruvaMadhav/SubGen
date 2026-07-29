@@ -171,7 +171,16 @@ def create_subtitle_from_words(segment_words: List[Dict[str, Any]]) -> Dict[str,
     return {
         "start": round(segment_words[0]["start"], 3),
         "end": round(segment_words[-1]["end"], 3),
-        "text": text
+        "text": text,
+        # Preserve per-word alignment for the synchronized preview and export.
+        "words": [
+            {
+                "text": word["text"],
+                "start": round(word["start"], 3),
+                "end": round(word["end"], 3),
+            }
+            for word in segment_words
+        ],
     }
 
 

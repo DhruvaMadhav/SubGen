@@ -55,7 +55,7 @@ export default function Exporter({ fileId, subtitles, styleConfig, backendUrl })
       setBurnTaskId(task_id);
     } catch (e) {
       setBurnStatus("failed");
-      setErrorMsg(e.response?.data?.detail || "Could not initiate video burn-in. Check backend connection.");
+      setErrorMsg(e.response?.data?.detail || "We couldn't start creating your video. Please try again.");
     }
   };
 
@@ -77,7 +77,7 @@ export default function Exporter({ fileId, subtitles, styleConfig, backendUrl })
           setBurnTaskId(null);
         } else if (status === "failed") {
           setBurnStatus("failed");
-          setErrorMsg(error || "FFmpeg burn-in process failed.");
+          setErrorMsg(error || "We couldn't create your video. Please try again.");
           setBurnTaskId(null);
         } else {
           // Keep polling
@@ -85,7 +85,7 @@ export default function Exporter({ fileId, subtitles, styleConfig, backendUrl })
         }
       } catch (e) {
         setBurnStatus("failed");
-        setErrorMsg("Failed to fetch processing status. Network interruption.");
+        setErrorMsg("We lost touch while creating your video. Please try again.");
         setBurnTaskId(null);
       }
     };
@@ -98,9 +98,9 @@ export default function Exporter({ fileId, subtitles, styleConfig, backendUrl })
     <div style={{ height: "100%", display: "flex", flexDirection: "column" }}>
       {/* Header */}
       <div style={{ padding: "16px 20px", borderBottom: "1px solid var(--border-color)", backgroundColor: "rgba(255,255,255,0.01)" }}>
-        <h3 style={{ fontWeight: 600, fontSize: "1rem", color: "#FFFFFF" }}>Export Options</h3>
+        <h3 style={{ fontWeight: 600, fontSize: "1rem", color: "#FFFFFF" }}>Download</h3>
         <p style={{ fontSize: "0.75rem", color: "var(--text-dim)" }}>
-          Download subtitles files or export a fully rendered MP4 video with burned subtitles matching your styling.
+          Save subtitle files or create a video with your subtitles included.
         </p>
       </div>
 
@@ -109,15 +109,15 @@ export default function Exporter({ fileId, subtitles, styleConfig, backendUrl })
         {/* SUBTITLE FILE EXPORTS */}
         <div>
           <h4 style={{ fontSize: "0.875rem", fontWeight: 600, color: "#FFFFFF", marginBottom: "16px", display: "flex", alignItems: "center", gap: "8px" }}>
-            <FileText size={16} color="var(--primary)" /> Download Subtitle Formats
+            <FileText size={16} color="var(--primary)" /> Subtitle files
           </h4>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
             
             {/* SRT */}
             <button onClick={() => handleTextDownload("srt")} className="btn btn-secondary" style={{ justifyContent: "space-between", padding: "14px 16px" }}>
               <div style={{ textAlign: "left" }}>
-                <p style={{ fontWeight: 600, fontSize: "0.875rem" }}>SRT Format</p>
-                <p style={{ fontSize: "0.75rem", color: "var(--text-dim)" }}>Standard subtitles</p>
+                <p style={{ fontWeight: 600, fontSize: "0.875rem" }}>Subtitle File (.srt)</p>
+                <p style={{ fontSize: "0.75rem", color: "var(--text-dim)" }}>Works with most video players and editors.</p>
               </div>
               <Download size={16} color="var(--primary)" />
             </button>
@@ -125,8 +125,8 @@ export default function Exporter({ fileId, subtitles, styleConfig, backendUrl })
             {/* VTT */}
             <button onClick={() => handleTextDownload("vtt")} className="btn btn-secondary" style={{ justifyContent: "space-between", padding: "14px 16px" }}>
               <div style={{ textAlign: "left" }}>
-                <p style={{ fontWeight: 600, fontSize: "0.875rem" }}>VTT Format</p>
-                <p style={{ fontSize: "0.75rem", color: "var(--text-dim)" }}>Web players</p>
+                <p style={{ fontWeight: 600, fontSize: "0.875rem" }}>Web Subtitle (.vtt)</p>
+                <p style={{ fontSize: "0.75rem", color: "var(--text-dim)" }}>Best for websites and online videos.</p>
               </div>
               <Download size={16} color="var(--primary)" />
             </button>
@@ -134,8 +134,8 @@ export default function Exporter({ fileId, subtitles, styleConfig, backendUrl })
             {/* ASS */}
             <button onClick={() => handleTextDownload("ass")} className="btn btn-secondary" style={{ justifyContent: "space-between", padding: "14px 16px" }}>
               <div style={{ textAlign: "left" }}>
-                <p style={{ fontWeight: 600, fontSize: "0.875rem" }}>ASS Format</p>
-                <p style={{ fontSize: "0.75rem", color: "var(--text-dim)" }}>Stylized subtitles</p>
+                <p style={{ fontWeight: 600, fontSize: "0.875rem" }}>Styled Subtitle (.ass)</p>
+                <p style={{ fontSize: "0.75rem", color: "var(--text-dim)" }}>Keeps fonts, colors, and visual effects.</p>
               </div>
               <Download size={16} color="var(--primary)" />
             </button>
@@ -143,8 +143,8 @@ export default function Exporter({ fileId, subtitles, styleConfig, backendUrl })
             {/* TXT */}
             <button onClick={() => handleTextDownload("txt")} className="btn btn-secondary" style={{ justifyContent: "space-between", padding: "14px 16px" }}>
               <div style={{ textAlign: "left" }}>
-                <p style={{ fontWeight: 600, fontSize: "0.875rem" }}>Plain Text</p>
-                <p style={{ fontSize: "0.75rem", color: "var(--text-dim)" }}>Full transcript</p>
+                <p style={{ fontWeight: 600, fontSize: "0.875rem" }}>Plain Text (.txt)</p>
+                <p style={{ fontSize: "0.75rem", color: "var(--text-dim)" }}>A simple copy of your transcript.</p>
               </div>
               <Download size={16} color="var(--primary)" />
             </button>
@@ -157,18 +157,18 @@ export default function Exporter({ fileId, subtitles, styleConfig, backendUrl })
         {/* MP4 BURN-IN VIDEO RENDER */}
         <div>
           <h4 style={{ fontSize: "0.875rem", fontWeight: 600, color: "#FFFFFF", marginBottom: "16px", display: "flex", alignItems: "center", gap: "8px" }}>
-            <Film size={16} color="var(--primary)" /> Burn subtitles into video
+            <Film size={16} color="var(--primary)" /> Video with subtitles (.mp4)
           </h4>
           
           <div className="glass" style={{ padding: "20px", borderRadius: "var(--radius-md)" }}>
             <p style={{ fontSize: "0.8125rem", color: "var(--text-muted)", marginBottom: "20px", lineHeight: "1.4" }}>
-              This renders a copy of your video with the custom styles, fonts, margins and sizes baked directly into the video frames. This runs on the server using FFmpeg.
+              Creates a new video with your subtitles permanently included.
             </p>
 
             {/* Idle State */}
             {(!burnStatus || burnStatus === "idle") && (
               <button onClick={startVideoBurn} className="btn btn-primary" style={{ width: "100%", padding: "12px" }}>
-                <Film size={16} /> Render & Burn Subtitles
+                <Film size={16} /> Create Video
               </button>
             )}
 
@@ -177,7 +177,7 @@ export default function Exporter({ fileId, subtitles, styleConfig, backendUrl })
               <div>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px", fontSize: "0.8125rem" }}>
                   <span style={{ display: "flex", alignItems: "center", gap: "6px", color: "var(--primary)", fontWeight: 500 }}>
-                    <Loader2 size={14} className="animate-spin-slow" /> Rendering video frames...
+                    <Loader2 size={14} className="animate-spin-slow" /> Creating your video...
                   </span>
                   <span style={{ color: "#FFFFFF", fontWeight: 600 }}>{burnProgress}%</span>
                 </div>
@@ -185,7 +185,7 @@ export default function Exporter({ fileId, subtitles, styleConfig, backendUrl })
                   <div style={{ width: `${burnProgress}%`, height: "100%", backgroundColor: "var(--primary)", transition: "width 0.2s ease" }} />
                 </div>
                 <p style={{ fontSize: "0.75rem", color: "var(--text-dim)", textAlign: "left" }}>
-                  Generating styling sheets and baking pixels. Please keep this browser window open.
+                  This can take a moment. Keep this tab open while we finish.
                 </p>
               </div>
             )}
@@ -194,7 +194,7 @@ export default function Exporter({ fileId, subtitles, styleConfig, backendUrl })
             {burnStatus === "completed" && (
               <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: "8px", color: "#34D399", fontSize: "0.875rem", fontWeight: 500 }}>
-                  <CheckCircle size={16} /> Render completed successfully!
+                  <CheckCircle size={16} /> Your video is ready!
                 </div>
                 <a 
                   href={`${backendUrl}/api/download/video/${completedBurnTaskId}`}
@@ -204,7 +204,7 @@ export default function Exporter({ fileId, subtitles, styleConfig, backendUrl })
                   rel="noopener noreferrer"
                   onClick={() => setBurnStatus("idle")} // Reset
                 >
-                  <Download size={16} /> Download Burned MP4
+                  <Download size={16} /> Download Video
                 </a>
               </div>
             )}
@@ -215,7 +215,7 @@ export default function Exporter({ fileId, subtitles, styleConfig, backendUrl })
                 <div style={{ display: "flex", alignItems: "flex-start", gap: "8px", color: "#F87171", fontSize: "0.875rem" }}>
                   <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: "2px" }} />
                   <div>
-                    <p style={{ fontWeight: 600 }}>Rendering Failed</p>
+                    <p style={{ fontWeight: 600 }}>Couldn't create video</p>
                     <p style={{ fontSize: "0.75rem", color: "rgba(248, 113, 113, 0.8)", marginTop: "2px" }}>{errorMsg}</p>
                   </div>
                 </div>

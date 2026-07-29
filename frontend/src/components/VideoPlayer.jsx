@@ -7,7 +7,7 @@ export default function VideoPlayer({
   currentTime, 
   setCurrentTime, 
   subtitles, 
-  styleConfig 
+  styleConfig: globalStyle
 }) {
   const videoRef = useRef(null);
 
@@ -30,6 +30,8 @@ export default function VideoPlayer({
   const activeSubtitle = subtitles.find(
     (sub) => currentTime >= sub.start && currentTime <= sub.end
   );
+  const activeStyle = { ...globalStyle, ...(activeSubtitle?.styleOverrides || {}) };
+  const styleConfig = activeStyle;
 
   // Helper: Hex color to RGB string
   const hexToRgb = (hex) => {
@@ -68,12 +70,11 @@ export default function VideoPlayer({
   };
 
   // Style objects for overlay
-  const [vertical, horizontal] = (styleConfig.position || "bottom-center").split("-");
+  const [vertical, horizontal] = (activeStyle.position || "bottom-center").split("-");
   const overlayWrapperStyle = {
     position: "absolute",
-    ...(vertical === "top" ? { top: `${styleConfig.safeMargin || 15}px` } : vertical === "center" ? { top: "50%", transform: `translateY(calc(-50% + ${styleConfig.verticalOffset || 0}px))` } : { bottom: `${(styleConfig.bottomOffset || 20) - (styleConfig.verticalOffset || 0)}px` }),
-    left: `${styleConfig.safeMargin || 15}px`,
-    right: `${styleConfig.safeMargin || 15}px`,
+    ...(vertical === "top" ? { top: `${activeStyle.safeMargin || 15}px` } : vertical === "center" ? { top: "50%", transform: `translateY(calc(-50% + ${activeStyle.verticalOffset || 0}px))` } : { bottom: `${(activeStyle.bottomOffset || 20) - (activeStyle.verticalOffset || 0)}px` }),
+    left: `${activeStyle.safeMargin || 15}px`, right: `${activeStyle.safeMargin || 15}px`,
     display: "flex",
     justifyContent: 
       horizontal === "left" 
@@ -87,10 +88,7 @@ export default function VideoPlayer({
 
   const subtitleElementStyle = {
     display: "inline-block",
-    textAlign: styleConfig.alignment || "center",
-    fontFamily: styleConfig.fontFamily || "Arial",
-    fontSize: `${styleConfig.fontSize || 20}px`,
-    fontWeight: styleConfig.fontWeight || "normal",
+    textAlign: activeStyle.alignment || "center", fontFamily: activeStyle.fontFamily || "Arial", fontSize: `${activeStyle.fontSize || 20}px`, fontWeight: activeStyle.fontWeight || "normal",
     fontStyle: styleConfig.italic ? "italic" : "normal",
     textDecoration: styleConfig.underline ? "underline" : "none",
     textTransform: styleConfig.uppercase ? "uppercase" : "none",

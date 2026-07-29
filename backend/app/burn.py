@@ -115,6 +115,35 @@ def format_ass_time(seconds: float) -> str:
         cs = 99
     return f"{h}:{m:02d}:{s:02d}.{cs:02d}"
 
+
+def escape_ass_text(text: str) -> str:
+    """Escape user-provided text for an ASS dialogue line."""
+    return text.replace("\\", "\\\\").replace("{", "\\{").replace("}", "\\}").replace("\n", "\\N").replace("\r", "")
+
+
+def generate_ass_dialogue_text(subtitle: Dict[str, Any], style: Dict[str, Any]) -> str:
+    """Generate karaoke-timed ASS dialogue text when word timings exist."""
+    words = subtitle.get("words")
+    if not words:
+        return escape_ass_text(subtitle["text"])
+
+    normal_color = hex_rgba_to_ass(style.get("textColor", "#FFFFFF"), 1.0)
+    highlight_color = hex_rgba_to_ass(style.get("highlightColor", "#FFD54A"), 1.0)
+    cue_end = float(subtitle["end"])
+    parts = []
+
+    for index, word in enumerate(words):
+        word_start = float(word["start"])
+        next_start = float(words[index + 1]["start"]) if index + 1 < len(words) else cue_end
+        # Karaoke durations are cumulative. Using the next word start keeps
+        # every colour change aligned with speech, including short pauses.
+        duration_cs = max(1, round(max(0.01, next_start - word_start) * 100))
+        parts.append(
+            f"{{\\1c{highlight_color}\\2c{normal_color}\\k{duration_cs}}}{escape_ass_text(str(word['text']))}"
+        )
+
+    return "".join(parts)
+
 def generate_ass_content(subtitles: List[Dict[str, Any]], style: Dict[str, Any], width: int = 1920, height: int = 1080) -> str:
     play_res_x = width if width > 0 else 1920
     play_res_y = height if height > 0 else 1080
@@ -161,7 +190,7 @@ def generate_ass_content(subtitles: List[Dict[str, Any]], style: Dict[str, Any],
     for sub in subtitles:
         start_t = format_ass_time(sub["start"])
         end_t = format_ass_time(sub["end"])
-        text = sub["text"].replace("\n", "\\N").replace("\r", "")
+        text = generate_ass_dialogue_text(sub, style)
         event_line = f"Dialogue: 0,{start_t},{end_t},Default,,0,0,0,,{text}"
         ass.append(event_line)
 

@@ -5,9 +5,26 @@ export default function Editor({
   subtitles, 
   setSubtitles, 
   currentTime, 
-  onSeek 
+  onSeek,
+  onCustomize,
+  onCopyStyle,
+  onPasteStyle
 }) {
   const containerRef = useRef(null);
+
+  // The subtitle object is the one shared model used by the editor, preview,
+  // word highlighter, and exports. Rebuild only this cue's word timings after
+  // a text or timing change—never keep a stale transcription copy around.
+  const rebuildWordTimings = (text, start, end) => {
+    const tokens = text.trim().match(/\S+/g) || [];
+    const duration = Math.max(0, end - start);
+    const interval = tokens.length ? duration / tokens.length : 0;
+    return tokens.map((token, index) => ({
+      text: index === 0 ? token : ` ${token}`,
+      start: Number((start + interval * index).toFixed(3)),
+      end: Number((index === tokens.length - 1 ? end : start + interval * (index + 1)).toFixed(3))
+    }));
+  };
 
   // Format seconds to MM:SS.cs
   const formatSeconds = (sec) => {
@@ -33,9 +50,12 @@ export default function Editor({
   };
 
   const handleTextChange = (id, newText) => {
-    setSubtitles(
-      subtitles.map((sub) => (sub.id === id ? { ...sub, text: newText } : sub))
-    );
+    setSubtitles(current => current.map(sub => sub.id === id ? {
+      ...sub,
+      text: newText,
+      words: rebuildWordTimings(newText, sub.start, sub.end),
+      edited: true
+    } : sub));
   };
 
   const handleTimeChange = (id, field, valueStr) => {
@@ -44,7 +64,8 @@ export default function Editor({
         if (sub.id === id) {
           const fallback = sub[field];
           const newTime = parseTimeString(valueStr, fallback);
-          return { ...sub, [field]: newTime };
+          const next = { ...sub, [field]: newTime };
+          return { ...next, words: rebuildWordTimings(next.text, next.start, next.end) };
         }
         return sub;
       })
@@ -64,7 +85,9 @@ export default function Editor({
       id: subtitles.length + 1,
       start: Math.round(currentTime * 100) / 100,
       end: Math.round((currentTime + 2.5) * 100) / 100,
-      text: "New subtitle segment"
+      text: "New subtitle segment",
+      words: rebuildWordTimings("New subtitle segment", Math.round(currentTime * 100) / 100, Math.round((currentTime + 2.5) * 100) / 100),
+      edited: true
     };
     
     // Sort array by start time
@@ -135,6 +158,8 @@ export default function Editor({
                     <span style={{ fontSize: "0.75rem", fontWeight: 700, padding: "2px 6px", background: isActive ? "var(--primary)" : "rgba(255,255,255,0.06)", color: "#FFFFFF", borderRadius: "4px" }}>
                       #{sub.id}
                     </span>
+                    {Object.keys(sub.styleOverrides || {}).length > 0 && <span title="Customized subtitle" style={{ width: 7, height: 7, borderRadius: "50%", background: "#A78BFA" }} />}
+                    {sub.edited && <span title="This text was edited" style={{ fontSize: ".65rem", color: "#34D399", background: "rgba(52,211,153,.1)", padding: "2px 5px", borderRadius: 4 }}>Edited</span>}
                     
                     {/* Editable Timing Inputs */}
                     <div style={{ display: "flex", alignItems: "center", gap: "4px", fontSize: "0.8125rem", color: "var(--text-muted)" }}>
@@ -155,7 +180,10 @@ export default function Editor({
                     </div>
                   </div>
                   
-                  {/* Delete button */}
+                  <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                  <button onClick={() => onCustomize?.(sub)} className="btn btn-secondary" style={{ padding: "3px 7px", fontSize: ".68rem" }}>Customize</button>
+                  <button onClick={() => onCopyStyle?.(sub)} className="btn btn-secondary" style={{ padding: "3px 7px", fontSize: ".68rem" }}>Copy</button>
+                  <button onClick={() => onPasteStyle?.(sub)} className="btn btn-secondary" style={{ padding: "3px 7px", fontSize: ".68rem" }}>Paste</button>
                   <button 
                     onClick={() => deleteSubtitle(sub.id)}
                     style={{ background: "none", border: "none", color: "var(--text-dim)", cursor: "pointer", transition: "color 0.2s" }}
@@ -164,6 +192,7 @@ export default function Editor({
                   >
                     <Trash2 size={14} />
                   </button>
+                  </div>
                 </div>
 
                 {/* Subtitle textarea */}

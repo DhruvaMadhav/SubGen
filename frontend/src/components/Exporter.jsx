@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import axios from "axios";
 import { Download, FileText, Film, AlertTriangle, CheckCircle, Loader2 } from "lucide-react";
+import { resolveCueStyle, resolveStyle } from "../subtitleStyle";
 
 export default function Exporter({ fileId, subtitles, styleConfig, backendUrl }) {
   const [burnTaskId, setBurnTaskId] = useState(null);
@@ -8,6 +9,18 @@ export default function Exporter({ fileId, subtitles, styleConfig, backendUrl })
   const [burnStatus, setBurnStatus] = useState(null); // 'idle' | 'processing' | 'completed' | 'failed'
   const [burnProgress, setBurnProgress] = useState(0);
   const [errorMsg, setErrorMsg] = useState("");
+
+  // Resolve global + per-cue overrides here, so the backend receives the final
+  // computed style for every cue rather than a partial object it has to guess
+  // the defaults for. Whole objects are serialised: a new style property added
+  // to the schema reaches the renderer without touching this file.
+  const exportPayload = useMemo(() => {
+    const style = resolveStyle(styleConfig);
+    return {
+      style,
+      subtitles: subtitles.map((sub) => ({ ...sub, resolvedStyle: resolveCueStyle(sub, style) })),
+    };
+  }, [subtitles, styleConfig]);
 
   const handleTextDownload = (format) => {
     // We send a POST request with form data to trigger a native browser file attachment download
@@ -21,8 +34,8 @@ export default function Exporter({ fileId, subtitles, styleConfig, backendUrl })
 
     const fields = {
       format: format,
-      subtitles_json: JSON.stringify(subtitles),
-      style_json: JSON.stringify(styleConfig)
+      subtitles_json: JSON.stringify(exportPayload.subtitles),
+      style_json: JSON.stringify(exportPayload.style)
     };
 
     for (const [key, value] of Object.entries(fields)) {
@@ -47,8 +60,8 @@ export default function Exporter({ fileId, subtitles, styleConfig, backendUrl })
     try {
       const response = await axios.post(`${backendUrl}/api/burn`, {
         file_id: fileId,
-        subtitles: subtitles,
-        style: styleConfig
+        subtitles: exportPayload.subtitles,
+        style: exportPayload.style
       });
       
       const { task_id } = response.data;

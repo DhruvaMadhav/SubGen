@@ -5,56 +5,11 @@ import Editor from "./Editor";
 import Customizer from "./Customizer";
 import Exporter from "./Exporter";
 import AnalyticsPanel from "./AnalyticsPanel";
+import { DEFAULT_STYLE, resolveCueStyle } from "../subtitleStyle";
 
-export const DEFAULT_STYLE = {
-  fontFamily: "Inter",
-  fontSize: 24,
-  fontWeight: "700",
-  textColor: "#FFFFFF",
-  textOpacity: 1,
-  colorMode: "single",
-  gradientColor: "#A78BFA",
-  gradientDirection: "90deg",
-  highlightColor: "#FFD54A",
-  highlightEnabled: true,
-  highlightBackground: "#000000",
-  highlightScale: 1.08,
-  highlightBold: true,
-  highlightAnimation: "pop",
-  italic: false,
-  underline: false,
-  uppercase: false,
-  letterSpacing: 0,
-  wordSpacing: 0,
-  maxCharsPerLine: 36,
-  maxLines: 2,
-  outlineColor: "#000000",
-  outlineThickness: 2.0,
-  outlineEnabled: true,
-  shadowEnabled: false,
-  shadowColor: "#000000",
-  shadowOffsetX: 2,
-  shadowOffsetY: 2,
-  shadowBlur: 3,
-  shadow: 0,
-  backgroundBox: false,
-  backgroundStyle: "none",
-  backColor: "#000000",
-  backgroundOpacity: 0.5,
-  paddingX: 12,
-  paddingY: 6,
-  borderRadius: 6,
-  alignment: "center",
-  position: "bottom-center",
-  horizontalOffset: 0,
-  verticalOffset: 0,
-  maxWidth: 85,
-  bottomOffset: 30,
-  safeMargin: 20,
-  lineSpacing: 1.3,
-  entranceAnimation: "fade",
-  animationDuration: 0.25
-};
+// Defaults now live in shared/subtitle-style.json, the one schema the preview,
+// the export request and the backend's ASS writer all read.
+export { DEFAULT_STYLE };
 
 export default function Workspace({ 
   fileUrl, 
@@ -66,7 +21,7 @@ export default function Workspace({
   backendUrl 
 }) {
   const [currentTime, setCurrentTime] = useState(0);
-  const [styleConfig, setStyleConfig] = useState(DEFAULT_STYLE);
+  const [styleConfig, setStyleConfig] = useState({ ...DEFAULT_STYLE });
   const [activeTab, setActiveTab] = useState("editor");
   const [editingSubtitleId, setEditingSubtitleId] = useState(null);
   const [styleHistory, setStyleHistory] = useState({ past: [], future: [] });
@@ -198,12 +153,13 @@ export default function Workspace({
 
           {activeTab === "customize" && (
             <Customizer 
-              styleConfig={editingSubtitle ? { ...styleConfig, ...(editingSubtitle.styleOverrides || {}) } : styleConfig}
+              styleConfig={resolveCueStyle(editingSubtitle, styleConfig)}
               setStyleConfig={updateStyle}
               editingSubtitle={editingSubtitle}
+              onEditGlobal={() => setEditingSubtitleId(null)}
               resetProperty={resetProperty}
               clearOverrides={clearOverrides}
-              resetGlobal={() => { remember(); setStyleConfig(DEFAULT_STYLE); }}
+              resetGlobal={() => { remember(); setStyleConfig({ ...DEFAULT_STYLE }); }}
             />
           )}
 

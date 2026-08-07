@@ -1,0 +1,85 @@
+{
+  "$comment": [
+    "Single source of truth for subtitle styling.",
+    "Consumed by the live preview (frontend/src/subtitleStyle.js) and by the ASS/burn-in",
+    "pipeline (backend/app/subtitle_style.py). Add a new style property HERE and it flows",
+    "through both automatically: the preview reads it from the resolved style object, the",
+    "export serialises the whole object, and the burn-in reports it if it has no mapping yet.",
+    "All pixel values are authored in a reference frame that is `referenceHeight` tall; both",
+    "renderers scale them by (renderHeight / referenceHeight) so the preview and the burned",
+    "video use the exact same geometry."
+  ],
+  "referenceHeight": 720,
+
+  "defaults": {
+    "fontFamily": "Inter",
+    "fontSize": 24,
+    "fontWeight": "700",
+    "italic": false,
+    "underline": false,
+    "uppercase": false,
+    "letterSpacing": 0,
+    "wordSpacing": 0,
+    "lineSpacing": 1.3,
+    "maxCharsPerLine": 36,
+    "maxLines": 2,
+
+    "colorMode": "single",
+    "textColor": "#FFFFFF",
+    "textOpacity": 1,
+    "gradientColor": "#A78BFA",
+    "gradientDirection": "90deg",
+
+    "highlightEnabled": true,
+    "highlightColor": "#FFD54A",
+    "highlightBackground": "#000000",
+    "highlightScale": 1.08,
+    "highlightBold": true,
+    "highlightAnimation": "pop",
+
+    "outlineEnabled": true,
+    "outlineColor": "#000000",
+    "outlineThickness": 2.0,
+
+    "shadowEnabled": false,
+    "shadowColor": "#000000",
+    "shadowOffsetX": 2,
+    "shadowOffsetY": 2,
+    "shadowBlur": 3,
+
+    "backgroundStyle": "none",
+    "backColor": "#000000",
+    "backgroundOpacity": 0.5,
+    "paddingX": 12,
+    "paddingY": 6,
+    "borderRadius": 6,
+
+    "position": "bottom-center",
+    "alignment": "center",
+    "horizontalOffset": 0,
+    "verticalOffset": 0,
+    "bottomOffset": 30,
+    "safeMargin": 20,
+    "maxWidth": 85,
+
+    "entranceAnimation": "fade",
+    "animationDuration": 0.25
+  },
+
+  "burnSupport": {
+    "lineSpacing": "Approximate: libass has no line-height. Extra leading is emulated with a zero-width spacer glyph, so values below the font's own metrics (~1.2) cannot tighten the lines further.",
+    "wordSpacing": "Emulated by widening the space characters between words with an inline \\fsp override.",
+    "colorMode": "'gradient' is approximated by interpolating the colour word by word (or line by line for vertical gradients). 'perWord' and 'highlight' behave like 'single', exactly as they do in the preview.",
+    "gradientDirection": "Only the horizontal/vertical distinction is used; diagonal gradients are rendered as horizontal.",
+    "highlightBackground": "Not rendered. The preview does not draw it either, and libass cannot fill a background behind a single word.",
+    "highlightAnimation": "'pop', 'fade' and 'bounce' render as the colour and scale change only. 'glow' is approximated with a blurred coloured border, 'underline' with a real underline.",
+    "highlightScale": "libass has no transform that leaves layout untouched, so a scaled word nudges its neighbours instead of overlapping them as it does in the preview.",
+    "borderRadius": "Not rendered: libass background boxes are always rectangular.",
+    "backgroundStyle": "'capsule' and 'glass' render as a plain rectangular box; the backdrop blur has no libass equivalent.",
+    "paddingX": "Approximate: libass pads the background box by a single value on every side, so the mean of paddingX and paddingY is used.",
+    "paddingY": "Approximate: see paddingX.",
+    "shadowBlur": "Approximate: \\blur softens the outline as well as the drop shadow.",
+    "alignment": "'justify' falls back to the alignment implied by `position`; libass cannot justify text.",
+    "entranceAnimation": "'bounce' loses its overshoot. When a cue has per-word highlighting the entrance is clipped to the first word segment."
+  }
+}

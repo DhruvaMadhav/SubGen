@@ -4,6 +4,7 @@ import shutil
 import re
 import asyncio
 import subprocess
+import json
 from typing import Dict, List, Any
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
@@ -23,6 +24,7 @@ from app.burn import (
     _get_video_bitrate,
     _render_subtitle_overlay,
 )
+from app.subtitle_style import resolve_cue_style, resolve_style
 from app.nlp import (
     get_word_count,
     calculate_reading_time,
@@ -293,13 +295,16 @@ def _pillow_burn_sync(
     sorted_subs = sorted(subtitles, key=lambda s: s["start"])
 
     # Pre-render unique subtitle overlays
+    base_style = resolve_style(style)
     overlay_cache = {}
     blank_frame = bytes(width * height * 4)
 
     for sub in sorted_subs:
         sub_text = sub["text"]
-        if sub_text not in overlay_cache:
-            overlay_cache[sub_text] = _render_subtitle_overlay(sub_text, width, height, style)
+        resolved_style = resolve_cue_style(sub, base_style)
+        cache_key = (sub_text, json.dumps(resolved_style, sort_keys=True))
+        if cache_key not in overlay_cache:
+            overlay_cache[cache_key] = _render_subtitle_overlay(sub_text, width, height, resolved_style)
 
     total_frames = int(duration * fps)
     if total_frames <= 0:
@@ -343,7 +348,12 @@ def _pillow_burn_sync(
                     active_sub = sub
                     break
 
-            frame_data = overlay_cache[active_sub["text"]] if active_sub else blank_frame
+            if active_sub:
+                resolved_style = resolve_cue_style(active_sub, base_style)
+                cache_key = (active_sub["text"], json.dumps(resolved_style, sort_keys=True))
+                frame_data = overlay_cache[cache_key]
+            else:
+                frame_data = blank_frame
 
             try:
                 process.stdin.write(frame_data)

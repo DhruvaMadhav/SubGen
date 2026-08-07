@@ -16,7 +16,10 @@ SubGen/
 │   │   ├── main.py          # FastAPI server, endpoints, format generator
 │   │   ├── transcribe.py    # FFmpeg audio extractor & Faster-Whisper transcriber
 │   │   ├── burn.py          # ASS stylesheet generator & FFmpeg burn-in process
+│   │   ├── subtitle_style.py # Shared style schema loader, resolution & layout
 │   │   └── nlp.py           # Speech metadata analytics & summaries/chapters
+│   ├── tests/
+│   │   └── test_style_parity.py  # Preview/export styling parity checks
 │   ├── requirements.txt     # Python backend dependencies
 │   └── .venv/               # Local virtual environment
 ├── frontend/
@@ -31,12 +34,52 @@ SubGen/
 │   │   │   ├── AnalyticsPanel.jsx    # Word-stats, speaking WPM, and Chapters
 │   │   │   └── Exporter.jsx          # File downloader & FFmpeg polling status
 │   │   ├── App.jsx                   # Central state machine & Demo injects
+│   │   ├── subtitleStyle.js          # Shared style schema, resolution & layout
 │   │   ├── main.jsx                  # React entry renderer
 │   │   └── index.css                 # Core CSS design system
 │   ├── index.html                    # SEO head & root div
 │   ├── package.json                  # Vite configuration & npm requirements
 │   └── vite.config.js                # Vite builder configs
+├── shared/
+│   └── subtitle-style.json           # THE subtitle style schema (both sides read it)
 └── README.md                         # Product Documentation (This file)
+```
+
+---
+
+## Subtitle Styling Pipeline
+
+There is exactly one subtitle style object, and `shared/subtitle-style.json` defines it.
+Both `frontend/src/subtitleStyle.js` and `backend/app/subtitle_style.py` load that file, so
+the property names, the defaults and the layout maths cannot drift apart.
+
+```text
+shared/subtitle-style.json
+        │
+        ├── frontend/src/subtitleStyle.js ── live preview ── style panel ── local overrides
+        │                                          │
+        │                                   Exporter resolves global + per-cue overrides
+        │                                          ▼
+        └── backend/app/subtitle_style.py ── burn.py ── .ass stylesheet ── burned video
+```
+
+- **Reference frame.** Every pixel value is authored against a frame `referenceHeight`
+  (720) tall. The preview scales by `picture height ÷ 720`, the ASS writer by
+  `PlayResY ÷ 720`. A 24px font therefore covers the same slice of the frame in the
+  editor and in the download, whatever the window size or the video resolution.
+- **Whole objects, not fields.** The export request serialises the entire resolved style
+  per cue. A new property added to the schema reaches the backend with no code changes.
+- **Nothing is dropped in silence.** `report_style_support()` prints a line for any
+  property the renderer could not reproduce exactly, and the schema's `burnSupport`
+  section records why. Two properties are genuinely unrenderable by libass and are
+  listed there: `borderRadius` (its boxes are rectangular) and `highlightBackground`
+  (which the preview does not draw either).
+- **Parity is tested.** `backend/tests/test_style_parity.py` nudges every property in the
+  schema and asserts the generated ASS changes, so a property that stops reaching the
+  burned video fails the suite instead of shipping.
+
+```bash
+cd backend && .venv/bin/python tests/test_style_parity.py
 ```
 
 ---
